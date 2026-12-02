@@ -16,6 +16,11 @@ This study covers British Columbia, Alberta, Quebec and Ontario in 2023–2025. 
 | [src/](src/) | Spark and Pandas analysis, thread benchmark and independent verification |
 | [results/](results/) | Published aggregates, benchmark observations and input hashes |
 
+## Team editing on Google Drive
+
+- [Word report on Google Drive](https://docs.google.com/document/d/1j_NEyjwHavtsOeHyqranVjLrx_Xpi7i9/edit)
+- [PowerPoint on Google Drive](https://docs.google.com/presentation/d/1hvowSSiOIQGdKHGTI4P8PSs8ACr6Ak47/edit)
+
 ## Reproduce the full analysis
 
 Use Python 3.12 and Java 17. Run the [environment setup](docs/VIVA.md#1-prepare-the-demo) from the repository root, then obtain the four Statistics Canada archives. For the exact project snapshot, copy the ZIPs from the course deliverable's `Data snapshot` folder into `$DATA_DIR/raw` and skip the downloads.
