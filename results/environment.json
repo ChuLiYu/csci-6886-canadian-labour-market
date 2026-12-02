@@ -1,0 +1,8 @@
+{
+  "machine": "arm64",
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.12.14",
+  "pandas": "2.2.3",
+  "spark": "4.0.1",
+  "java": "java version \"17.0.11\" 2024-04-16 LTS\nJava(TM) SE Runtime Environment (build 17.0.11+7-LTS-207)\nJava HotSpot(TM) 64-Bit Server VM (build 17.0.11+7-LTS-207, mixed mode, sharing)\n"
+}
