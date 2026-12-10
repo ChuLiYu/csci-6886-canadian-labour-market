@@ -13,8 +13,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+# Approved study scope: 4 Canadian provinces (StatCan PROV codes) and 4 occupation groups (LFS NOC_43 -> 3-digit NOC 2021)
 PROVINCES = {59: "British Columbia", 48: "Alberta", 24: "Quebec", 35: "Ontario"}
 NOC = {5: 111, 11: 212, 12: 213, 16: 313}
+# Minimal 8 LFS columns needed for filtering, survey-weighted employment, and employee hourly pay (HRLYEARN is in cents)
 COLS = ["SURVYEAR", "SURVMNTH", "LFSSTAT", "PROV", "NOC_43", "COWMAIN", "HRLYEARN", "FINALWT"]
 KEY = ["SURVYEAR", "SURVMNTH", "PROV", "NOC_43"]
 SUMS = ["n", "wage_n", "employment", "wage_weight", "weighted_cents"]
@@ -27,11 +29,13 @@ def paths_for(root: Path, years: int) -> list[Path]:
 
 
 def audit(root: Path) -> pd.DataFrame:
+    """Validate all 36 monthly LFS files: date alignment, unique REC_NUM, SHA-256 fingerprint, and missing/invalid values."""
     records = []
     for i, path in enumerate(paths_for(root, 3)):
         x = pd.read_csv(path, usecols=["SURVYEAR", "SURVMNTH", "REC_NUM", *COLS[2:]], dtype=float)
         assert (x.SURVYEAR == 2023 + i // 12).all() and (x.SURVMNTH == i % 12 + 1).all(), path
         assert x.REC_NUM.notna().all() and not x.REC_NUM.duplicated().any(), path
+        # LFSSTAT 1/2 = employed (at work or absent); COWMAIN 1/2 = public or private employee (excludes self-employed for wages)
         eligible = x.LFSSTAT.isin([1, 2]) & x.PROV.isin(PROVINCES) & x.NOC_43.isin(NOC)
         employees = eligible & x.COWMAIN.isin([1, 2])
         records.append(dict(file=path.name, rows=len(x), bytes=path.stat().st_size,
@@ -45,6 +49,7 @@ def audit(root: Path) -> pd.DataFrame:
 
 
 def pandas_monthly(paths: list[Path]) -> pd.DataFrame:
+    """Independent Pandas implementation of monthly aggregation, used both for exact verification and runtime comparison."""
     outputs = []
     for path in paths:
         frame = pd.read_csv(path, usecols=COLS, dtype=float)
@@ -59,6 +64,7 @@ def pandas_monthly(paths: list[Path]) -> pd.DataFrame:
 
 
 def spark_session(threads: int):
+    """Create a deterministic local SparkSession (UI off, fixed 4 shuffle partitions, AQE off for fair benchmarking)."""
     from pyspark.sql import SparkSession
 
     spark = (SparkSession.builder.master(f"local[{threads}]").appName("LFS grouped estimates")
@@ -70,6 +76,7 @@ def spark_session(threads: int):
 
 
 def spark_monthly(paths: list[Path], threads: int, out: Path, session=None) -> None:
+    """Core PySpark pipeline: explicit-schema CSV read -> select/cast -> filter -> survey-weighted groupBy/agg."""
     from pyspark.sql import functions as F
     from pyspark.sql.types import StructField, StructType, StringType
 
@@ -78,13 +85,16 @@ def spark_monthly(paths: list[Path], threads: int, out: Path, session=None) -> N
         header = next(csv.reader(source))
     spark = session if session is not None else spark_session(threads)
     try:
+        # Read CSVs with an explicit string schema to skip expensive schema inference, then cast only the 8 needed columns
         schema = StructType([StructField(name, StringType()) for name in header])
         raw = spark.read.option("header", True).option("enforceSchema", False).schema(schema).csv(
             [str(path) for path in paths])
         frame = raw.select(*(F.col(c).cast("double").alias(c) for c in COLS))
+        # Filter to employed respondents in the 4 provinces and 4 NOC groups with positive survey weight
         x = frame.filter(F.col("LFSSTAT").isin(1, 2) & F.col("PROV").isin(*PROVINCES)
                          & F.col("NOC_43").isin(*NOC) & (F.col("FINALWT") > 0))
         valid = F.col("COWMAIN").isin(1, 2) & (F.col("HRLYEARN") > 0)
+        # Aggregate into month x province x occupation cells (576 rows across 36 months)
         grouped = x.groupBy(*KEY).agg(
             F.count("*").alias("n"),
             F.sum(F.when(valid, 1).otherwise(0)).alias("wage_n"),
@@ -98,6 +108,7 @@ def spark_monthly(paths: list[Path], threads: int, out: Path, session=None) -> N
 
 
 def annualize(monthly: pd.DataFrame) -> pd.DataFrame:
+    """Roll up 576 monthly cells into 48 annual cells (12-month avg employment; >=30 wage records reporting threshold)."""
     assert len(monthly) == 576 and not monthly.duplicated(KEY).any()
     grouped = monthly.groupby(["SURVYEAR", "PROV", "NOC_43"])
     assert (grouped.size() == 12).all()
@@ -110,6 +121,7 @@ def annualize(monthly: pd.DataFrame) -> pd.DataFrame:
 
 
 def vacancy_table(archive: Path) -> pd.DataFrame:
+    """Stream-parse JVWS Table 14-10-0444-01 in chunks for Q4 (October) vacancies and offered wages, preserving StatCan flags."""
     from zipfile import ZipFile
 
     records = []
@@ -141,14 +153,16 @@ def vacancy_table(archive: Path) -> pd.DataFrame:
 
 
 def evaluate(annual: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Temporal stability check on the weighted group means, in nominal CAD/hour."""
+    """Temporal holdout check: fit weighted group means on 2023-2024 and score MAE/RMSE on the 16 held-out 2025 cells."""
     train, test = annual[annual.year < 2025], annual[annual.year == 2025]
     eligible = train[train.mean_hourly_pay.notna()]
     if len(eligible) != 32 or test.mean_hourly_pay.isna().any():
         raise ValueError("Suppressed wage cells require a revised holdout protocol")
+    # Primary model: 2023-2024 survey-weighted province x NOC mean
     sums = eligible.groupby(["province", "noc"])[["weighted_cents", "wage_weight"]].sum()
     prediction = (sums.weighted_cents / sums.wage_weight / 100).rename("historical_pay")
     validation = test[[*ANNUAL, "mean_hourly_pay"]].join(prediction, on=["province", "noc"])
+    # Benchmark 1: single pooled mean across all groups; Benchmark 2: latest-year (2024) group mean
     validation["pooled_baseline"] = eligible.weighted_cents.sum() / eligible.wage_weight.sum() / 100
     validation["latest_year_baseline"] = validation.join(
         train[train.year == 2024].set_index(["province", "noc"]).mean_hourly_pay.rename("lag"), on=["province", "noc"]).lag

@@ -44,6 +44,7 @@ def main() -> None:
         pd.DataFrame(measurements).to_csv(output / "thread_tuning.csv", index=False)
         print(row, flush=True)
 
+    # Protocol 1 (cold_process): fresh Python + JVM startup per run (captures startup overhead)
     for i in range(args.repeats):
         rotated = cases[i % len(cases):] + cases[:i % len(cases)]
         for threads in rotated:
@@ -54,6 +55,7 @@ def main() -> None:
             subprocess.run(cmd, check=True)
             record("cold_process", threads, i + 1, start)
 
+    # Protocol 2 (reused_process): 1 untimed warm-up pass followed by 3 timed runs in the same SparkSession
     for threads in cases:
         session = spark_session(threads) if threads else None
         try:

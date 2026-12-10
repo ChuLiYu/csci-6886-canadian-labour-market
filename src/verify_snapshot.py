@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 
 def verify_lfs(data: Path, results: Path) -> None:
+    """Recompute one sample cell (Ontario Engineering, Jan 2025) from raw CSV using exact Decimal arithmetic."""
     employment = employee_weight = weighted_wage = Decimal(0)
     employed = employees = 0
     with (data / "lfs/pub0125.csv").open(newline="") as file:
@@ -38,6 +39,7 @@ def verify_lfs(data: Path, results: Path) -> None:
 
 
 def verify_vacancies(data: Path, results: Path) -> None:
+    """Cross-check all 48 province-occupation Q4 vacancy counts in annual.csv against raw JVWS table 14100444.csv."""
     with (results / "annual.csv").open(newline="") as file:
         expected = {(f"{int(float(row['year']))}-10", row["province"], str(int(float(row["noc"])))): Decimal(row["q4_vacancies"])
                     for row in csv.DictReader(file)}
