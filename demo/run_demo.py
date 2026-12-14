@@ -16,10 +16,8 @@ OCCUPATIONS = {
     313: "Nursing and allied health",
 }
 
-
 def default_data_dir() -> Path:
     return Path(os.environ.get("DATA_DIR", REPO_ROOT / "data")).expanduser().resolve()
-
 
 def run_live(data_dir: Path, output: Path, threads: int = 4) -> pd.DataFrame:
     paths = paths_for(data_dir.resolve() / "lfs", 1)
@@ -40,7 +38,6 @@ def load_recorded() -> pd.DataFrame:
     results = pd.read_csv(REPO_ROOT / "results" / "spark4-3.csv")
     return results.loc[results.SURVYEAR.eq(2023)]
 
-
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
     expected_count = 12 * len(PROVINCES) * len(NOC)
     if len(results) != expected_count or results.duplicated(KEY).any():
@@ -60,7 +57,6 @@ def summarize(results: pd.DataFrame) -> pd.DataFrame:
         "Weighted employment": sample.employment,
         "Employee pay (CAD/h)": (sample.weighted_cents / sample.wage_weight / 100).round(2),
     }).reset_index(drop=True)
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -90,7 +86,6 @@ def main() -> None:
         "Weighted employment": "{:,.0f}".format,
         "Employee pay (CAD/h)": "{:.2f}".format,
     }))
-
 
 if __name__ == "__main__":
     main()
