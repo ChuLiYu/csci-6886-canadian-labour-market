@@ -2,24 +2,23 @@
 
 Deliverable 2 for Big Data Analytics. Sanisha Shrestha and Liyu Chu.
 
-This study covers British Columbia, Alberta, Quebec and Ontario in 2023–2025. It maps LFS occupation codes 05, 11, 12 and 16 to NOC 111, 212, 213 and 313. Spark produces the monthly aggregates. Pandas independently implements the same calculation for verification and a single-host runtime comparison.
+This repository contains the analysis code and results for a study of employment, employee pay and job vacancies in British Columbia, Alberta, Quebec and Ontario from 2023 to 2025. It maps LFS occupation codes 05, 11, 12 and 16 to NOC 111, 212, 213 and 313. PySpark computes the monthly aggregates, and an independent Pandas implementation verifies the results and provides a runtime comparison on one machine.
+
+## Report and slides
+
+Google Drive is the source for the team report and presentation.
+
+- [Implementation and evaluation report](https://docs.google.com/document/d/1j_NEyjwHavtsOeHyqranVjLrx_Xpi7i9/edit)
+- [Presentation slides](https://docs.google.com/presentation/d/1hvowSSiOIQGdKHGTI4P8PSs8ACr6Ak47/edit)
 
 ## Start here
 
 | Location | What to open |
 | --- | --- |
-| [Viva guide](docs/VIVA.md) | Rehearsal, live demo, expected output and recorded fallback |
-| [PowerPoint](deliverables/Deliverable%202%20-%20Canadian%20Labour%20Market%20Analysis.pptx) | Final slides with English speaker notes |
-| [English presentation script](deliverables/presentation-script.md) | The slide-by-slide narration |
-| [Word report](deliverables/Implementation%20and%20Evaluation%20Report.docx) · [PDF report](deliverables/Implementation%20and%20Evaluation%20Report.pdf) | Implementation and evaluation |
-| [demo/](demo/) | Runnable demo and optional Jupyter notebook |
+| [Viva guide](docs/VIVA.md) | Setup, expected output and a recorded fallback |
+| [Demo](demo/) | Runnable Spark demo and optional Jupyter notebook |
 | [src/](src/) | Spark and Pandas analysis, thread benchmark and independent verification |
 | [results/](results/) | Published aggregates, benchmark observations and input hashes |
-
-## Team editing on Google Drive
-
-- [Word report on Google Drive](https://docs.google.com/document/d/1j_NEyjwHavtsOeHyqranVjLrx_Xpi7i9/edit)
-- [PowerPoint on Google Drive](https://docs.google.com/presentation/d/1hvowSSiOIQGdKHGTI4P8PSs8ACr6Ak47/edit)
 
 ## Reproduce the full analysis
 

@@ -1,6 +1,6 @@
 # Viva and live demo guide
 
-Use this guide with the [PowerPoint](../deliverables/Deliverable%202%20-%20Canadian%20Labour%20Market%20Analysis.pptx) and [English speaker script](../deliverables/presentation-script.md). Aim for a three-minute demo walkthrough during rehearsal. Open slide 12, a terminal at the repository root, and [the Spark transformation](../src/analysis.py) before presenting.
+Open the presentation from the [README](../README.md#report-and-slides). Aim for a three-minute demo walkthrough during rehearsal. Open slide 12, a terminal at the repository root, and [the Spark transformation](../src/analysis.py) before presenting.
 
 ## 1. Prepare the demo
 
