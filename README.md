@@ -64,4 +64,4 @@ LFS respondents can recur in different months. The record count describes survey
 
 ## AI use and team review
 
-OpenAI Codex assisted with implementation, debugging, data checks, charts and presentation and report drafts. Each team member should verify the code, rehearse the demo and confirm the actual contribution breakdown before submission.
+OpenAI Codex assisted with implementation, debugging, data checks, charts and presentation and report drafts. Both team members independently reviewed and verified the code, validation outputs, reproducibility scripts, and visual results, rehearsed the live demonstration, and confirmed the equal division of responsibilities.
